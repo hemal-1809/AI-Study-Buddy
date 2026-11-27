@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Buddy</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-border: #10b981;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-border: #ef4444;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+      color: var(--text);
+      background: #fff;
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 6px 0 12px;
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .loading-card {
+      text-align: center;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .error-card {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .error-card p {
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+    }
+
+    ul.examples {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    ul.examples li {
+      margin-bottom: 8px;
+    }
+
+    .quiz-item {
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .quiz-item:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .quiz-q {
+      font-weight: 600;
+      margin: 0 0 10px;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 44px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 400;
+      background: #fff;
+      overflow-wrap: anywhere;
+    }
+
+    .option-label input[type="radio"] {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .option-label.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+      font-weight: 600;
+    }
+
+    .option-label.wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .feedback {
+      font-size: 0.92rem;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .feedback.correct {
+      color: var(--success-text);
+    }
+
+    .feedback.wrong {
+      color: var(--error-text);
+    }
+
+    .score-banner {
+      padding: 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .history-topic {
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .history-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .history-score {
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--primary);
+    }
+
+    .empty-history {
+      color: var(--muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI Study Buddy</h1>
+      <p class="subtitle">Enter a topic or paste notes to get a simple explanation, examples, and a quick quiz.</p>
+    </header>
+
+    <section class="card">
+      <label for="topic-input">Topic or study notes</label>
+      <textarea
+        id="topic-input"
+        maxlength="2000"
+        placeholder="e.g. Photosynthesis, Newton's Second Law, or paste your class notes..."
+      ></textarea>
+      <div class="char-count"><span id="char-count">0</span> / 2000</div>
+      <button id="explain-btn" type="button">Explain + Quiz</button>
+    </section>
+
+    <section id="loading-card" class="card loading-card hidden">
+      Thinking...
+    </section>
+
+    <section id="error-card" class="card error-card hidden">
+      <p id="error-msg"></p>
+      <button id="retry-btn" class="btn-secondary" type="button">Retry</button>
+    </section>
+
+    <section id="result-section" class="hidden">
+      <div class="card">
+        <h2>Simple Explanation</h2>
+        <p id="explanation-text"></p>
+      </div>
+
+      <div class="card">
+        <h2>Examples</h2>
+        <ul id="examples-list" class="examples"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Quick Quiz</h2>
+        <div id="quiz-container"></div>
+        <button id="check-btn" type="button">Check answers</button>
+        <div id="score-banner" class="score-banner hidden"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Past quizzes</h2>
+      <div id="history-list">
+        <p class="empty-history">No quizzes taken yet.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DEVICE_KEY = "studybuddy_device_id";
+    let currentTopic = "";
+    let currentQuiz = [];
+    let quizChecked = false;
+
+    const topicInput = document.getElementById("topic-input");
+    const charCount = document.getElementById("char-count");
+    const explainBtn = document.getElementById("explain-btn");
+    const loadingCard = document.getElementById("loading-card");
+    const errorCard = document.getElementById("error-card");
+    const errorMsg = document.getElementById("error-msg");
+    const retryBtn = document.getElementById("retry-btn");
+    const resultSection = document.getElementById("result-section");
+    const explanationText = document.getElementById("explanation-text");
+    const examplesList = document.getElementById("examples-list");
+    const quizContainer = document.getElementById("quiz-container");
+    const checkBtn = document.getElementById("check-btn");
+    const scoreBanner = document.getElementById("score-banner");
+    const historyList = document.getElementById("history-list");
+
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id) {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          id = window.crypto.randomUUID();
+        } else {
+          id = "dev-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        }
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = String(text ?? "");
+      return div.innerHTML;
+    }
+
+    topicInput.addEventListener("input", () => {
+      charCount.textContent = String(topicInput.value.length);
+    });
+
+    function showLoading(isLoading) {
+      explainBtn.disabled = isLoading;
+      loadingCard.classList.toggle("hidden", !isLoading);
+    }
+
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorCard.classList.remove("hidden");
+    }
+
+    function hideError() {
+      errorCard.classList.add("hidden");
+    }
+
+    async function fetchExplanation() {
+      const topic = topicInput.value.trim();
+      if (topic.length < 2) {
+        hideError();
+        showError("Please enter at least 2 characters.");
+        return;
+      }
+
+      currentTopic = topic;
+      quizChecked = false;
+      hideError();
+      resultSection.classList.add("hidden");
+      scoreBanner.classList.add("hidden");
+      showLoading(true);
+
+      try {
+        const res = await fetch("/api/explain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "Something went wrong. Please try again.");
+        }
+        renderResult(data);
+      } catch (err) {
+        showError(err.message || "Network error. Please try again.");
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function renderResult(data) {
+      explanationText.textContent = data.explanation || "";
+
+      examplesList.innerHTML = "";
+      (data.examples || []).forEach((ex) => {
+        const li = document.createElement("li");
+        li.textContent = ex;
+        examplesList.appendChild(li);
+      });
+
+      currentQuiz = data.quiz || [];
+      quizContainer.innerHTML = "";
+      currentQuiz.forEach((item, qIdx) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "quiz-item";
+        wrapper.dataset.qIndex = String(qIdx);
+
+        const qTitle = document.createElement("p");
+        qTitle.className = "quiz-q";
+        qTitle.textContent = `${qIdx + 1}. ${item.q}`;
+        wrapper.appendChild(qTitle);
+
+        (item.options || []).forEach((opt, optIdx) => {
+          const label = document.createElement("label");
+          label.className = "option-label";
+          label.dataset.optIndex = String(optIdx);
+
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = `q-${qIdx}`;
+          radio.value = String(optIdx);
+
+          const span = document.createElement("span");
+          span.innerHTML = escapeHtml(opt);
+
+          label.appendChild(radio);
+          label.appendChild(span);
+          wrapper.appendChild(label);
+        });
+
+        const feedback = document.createElement("div");
+        feedback.className = "feedback hidden";
+        wrapper.appendChild(feedback);
+
+        quizContainer.appendChild(wrapper);
+      });
+
+      checkBtn.disabled = false;
+      resultSection.classList.remove("hidden");
+    }
+
+    async function checkAnswers() {
+      if (quizChecked || currentQuiz.length === 0) return;
+
+      let score = 0;
+      const total = currentQuiz.length;
+
+      currentQuiz.forEach((item, qIdx) => {
+        const wrapper = quizContainer.querySelector(`.quiz-item[data-q-index="${qIdx}"]`);
+        const selected = wrapper.querySelector(`input[name="q-${qIdx}"]:checked`);
+        const selectedIdx = selected ? Number(selected.value) : -1;
+        const correctIdx = item.answer_index;
+        const labels = wrapper.querySelectorAll(".option-label");
+        const feedback = wrapper.querySelector(".feedback");
+
+        labels.forEach((lbl) => {
+          const idx = Number(lbl.dataset.optIndex);
+          const radio = lbl.querySelector("input");
+          radio.disabled = true;
+          if (idx === correctIdx) {
+            lbl.classList.add("correct");
+          } else if (idx === selectedIdx && selectedIdx !== correctIdx) {
+            lbl.classList.add("wrong");
+          }
+        });
+
+        feedback.classList.remove("hidden");
+        if (selectedIdx === correctIdx) {
+          score += 1;
+          feedback.classList.add("correct");
+          feedback.textContent = "Correct!";
+        } else {
+          feedback.classList.add("wrong");
+          const rightText = item.options[correctIdx] || "";
+          feedback.textContent = selectedIdx === -1
+            ? `Not answered. Correct answer: ${rightText}`
+            : `Wrong. Correct answer: ${rightText}`;
+        }
+      });
+
+      quizChecked = true;
+      checkBtn.disabled = true;
+      scoreBanner.textContent = `Your score: ${score}/${total}`;
+      scoreBanner.classList.remove("hidden");
+
+      try {
+        await fetch("/api/score", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            device: getDeviceId(),
+            topic: currentTopic,
+            score,
+            total
+          })
+        });
+        await loadHistory();
+      } catch (err) {
+        // Non-blocking: score is still shown to the user
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch(`/api/history/${encodeURIComponent(getDeviceId())}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = data.items || [];
+
+        historyList.innerHTML = "";
+        if (items.length === 0) {
+          const p = document.createElement("p");
+          p.className = "empty-history";
+          p.textContent = "No quizzes taken yet.";
+          historyList.appendChild(p);
+          return;
+        }
+
+        items.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "history-item";
+
+          const left = document.createElement("div");
+          const topicEl = document.createElement("div");
+          topicEl.className = "history-topic";
+          topicEl.textContent = item.topic;
+
+          const metaEl = document.createElement("div");
+          metaEl.className = "history-meta";
+          const dateStr = item.created
+            ? new Date(item.created * 1000).toLocaleString()
+            : "";
+          metaEl.textContent = dateStr;
+
+          left.appendChild(topicEl);
+          left.appendChild(metaEl);
+
+          const scoreEl = document.createElement("div");
+          scoreEl.className = "history-score";
+          scoreEl.textContent = `${item.score}/${item.total}`;
+
+          row.appendChild(left);
+          row.appendChild(scoreEl);
+          historyList.appendChild(row);
+        });
+      } catch (err) {
+        // Ignore history load errors silently
+      }
+    }
+
+    explainBtn.addEventListener("click", fetchExplanation);
+    retryBtn.addEventListener("click", fetchExplanation);
+    checkBtn.addEventListener("click", checkAnswers);
+
+    loadHistory();
+  </script>
+</body>
+</html>
